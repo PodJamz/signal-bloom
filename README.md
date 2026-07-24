@@ -2,6 +2,8 @@
 
 A macOS-first guitar effects studio with a real-time native audio engine and a conversational tone guide.
 
+![Signal Bloom pedalboard with a selected amp and detailed controls](resources/screenshots/signal-bloom-app.jpg)
+
 ## What works
 
 - Secure Electron/React pedalboard with thirteen built-in effect definitions.
