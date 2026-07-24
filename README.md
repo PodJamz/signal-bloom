@@ -53,6 +53,10 @@ The setup rail enumerates Core Audio inputs and outputs by stable device ID. A s
 npm run check
 ```
 
+## License
+
+Copyright 2026 Signal Bloom Studio. Licensed under the [Apache License 2.0](LICENSE).
+
 ## Package for Apple silicon
 
 Install Rust and the JavaScript dependencies, then build the unsigned local application:

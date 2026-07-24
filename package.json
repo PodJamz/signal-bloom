@@ -2,6 +2,7 @@
   "name": "signal-bloom",
   "description": "A low-latency guitar effects studio with an AI-assisted pedalboard.",
   "author": "Signal Bloom Studio",
+  "license": "Apache-2.0",
   "private": true,
   "version": "0.1.0",
   "type": "module",
