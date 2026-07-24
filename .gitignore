@@ -1,0 +1,9 @@
+node_modules/
+dist/
+out/
+release/
+target/
+*.log
+.DS_Store
+.env
+*.db

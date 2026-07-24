@@ -1,0 +1,25 @@
+appId: studio.signalbloom.app
+productName: Signal Bloom
+asar: true
+files:
+  - out/**/*
+  - package.json
+extraResources:
+  - from: engine/target/release/audio-engine
+    to: audio-engine
+mac:
+  target:
+    - target: dir
+      arch:
+        - arm64
+  category: public.app-category.music
+  icon: resources/icon.png
+  hardenedRuntime: true
+  gatekeeperAssess: false
+  entitlements: resources/entitlements.mac.plist
+  entitlementsInherit: resources/entitlements.mac.plist
+  extendInfo:
+    NSMicrophoneUsageDescription: Signal Bloom needs microphone access to receive guitar audio from your selected Core Audio interface.
+    LSMinimumSystemVersion: "13.0"
+directories:
+  output: release
