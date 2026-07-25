@@ -103,6 +103,20 @@ describe("local tone provider", () => {
     expect(proposal.summary).toBe("Glassy ambient wash");
   });
 
+  it("restores the app-generated proposal id when the model omits it", async () => {
+    const { id: _dropped, ...withoutId } = PROPOSAL;
+    const provider = new LocalToneProvider(memoryPersistence(), defaultRuntimeEndpoints({}), mockFetch((url) => {
+      if (url.endsWith("/api/tags")) return json({ models: [{ name: "llama3.2:3b" }] });
+      if (url.endsWith("/v1/chat/completions")) {
+        return json({ choices: [{ message: { content: JSON.stringify(withoutId) } }] });
+      }
+      return undefined;
+    }));
+    const proposal = await provider.propose("dreamy shoegaze wash", DEFAULT_RIG);
+    expect(proposal.id).toMatch(/[0-9a-f-]{36}/);
+    expect(proposal.summary).toBe("Glassy ambient wash");
+  });
+
   it("asks the model to repair invalid JSON once before failing over", async () => {
     let completions = 0;
     const provider = new LocalToneProvider(memoryPersistence(), defaultRuntimeEndpoints({}), mockFetch((url) => {
