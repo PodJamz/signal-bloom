@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from "electron";
-import type { AIAccountStatus, AppAPI, EngineTelemetry, RigState } from "../shared/contracts";
+import type { AIAccountStatus, AppAPI, EngineTelemetry, LocalAIStatus, RigState } from "../shared/contracts";
 
 const api: AppAPI = {
   loadRig: () => ipcRenderer.invoke("rig:load"),
@@ -9,6 +9,8 @@ const api: AppAPI = {
   getAIStatus: () => ipcRenderer.invoke("ai:status"),
   loginWithChatGPT: () => ipcRenderer.invoke("ai:login"),
   logoutAI: () => ipcRenderer.invoke("ai:logout"),
+  getLocalAIStatus: (refresh?: boolean) => ipcRenderer.invoke("ai:local-status", refresh),
+  selectLocalModel: (runtime: string, modelId: string) => ipcRenderer.invoke("ai:local-select", runtime, modelId),
   listPresets: () => ipcRenderer.invoke("preset:list"),
   savePreset: (rig: RigState) => ipcRenderer.invoke("preset:save", rig),
   deletePreset: (id: string) => ipcRenderer.invoke("preset:delete", id),
@@ -30,6 +32,11 @@ const api: AppAPI = {
     const handler = (_event: Electron.IpcRendererEvent, value: AIAccountStatus) => listener(value);
     ipcRenderer.on("ai:status-changed", handler);
     return () => ipcRenderer.removeListener("ai:status-changed", handler);
+  },
+  subscribeLocalAIStatus: (listener: (value: LocalAIStatus) => void) => {
+    const handler = (_event: Electron.IpcRendererEvent, value: LocalAIStatus) => listener(value);
+    ipcRenderer.on("ai:local-status-changed", handler);
+    return () => ipcRenderer.removeListener("ai:local-status-changed", handler);
   },
   subscribeTelemetry: (listener: (value: EngineTelemetry) => void) => {
     const handler = (_event: Electron.IpcRendererEvent, value: EngineTelemetry) => listener(value);

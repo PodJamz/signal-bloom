@@ -6,6 +6,7 @@ import { changeProposalSchema, rigStateSchema, type ChangeProposal, type RigStat
 import type { EngineTelemetry } from "../shared/contracts";
 import { createLocalProposal } from "../shared/tone-catalog";
 import { CodexToneProvider } from "./codex-provider";
+import { LocalToneProvider } from "./local-provider";
 import { dialog } from "electron";
 import { readFile, writeFile } from "node:fs/promises";
 
@@ -13,6 +14,7 @@ let mainWindow: BrowserWindow | undefined;
 const engine = new EngineBridge();
 const codex = new CodexToneProvider();
 let store: RigStore;
+let localAI: LocalToneProvider;
 let preferredAudioSelection: { inputId?: string; outputId?: string } = {};
 let activeAudioSelection: { inputId?: string; outputId?: string } = {};
 let preferredAudioSuspended = false;
@@ -111,6 +113,20 @@ app.whenReady().then(() => {
     mainWindow?.webContents.send("ai:status-changed", status);
   });
   void codex.start();
+  localAI = new LocalToneProvider({
+    load: () => store.loadLocalModelSelection(),
+    save: (runtime, id) => store.saveLocalModelSelection(runtime, id)
+  });
+  localAI.on("status", (status) => {
+    if (!app.isPackaged) console.info("[tone-guide:local]", {
+      available: status.available,
+      models: status.models.length,
+      selected: status.selected?.id,
+      error: status.error
+    });
+    mainWindow?.webContents.send("ai:local-status-changed", status);
+  });
+  void localAI.getStatus();
   createWindow();
 });
 
@@ -243,6 +259,11 @@ ipcMain.handle("ai:login", async () => {
   return codex.getStatus();
 });
 ipcMain.handle("ai:logout", () => codex.logout());
+ipcMain.handle("ai:local-status", (_event, refresh: unknown) => localAI.getStatus(refresh === true));
+ipcMain.handle("ai:local-select", (_event, runtime: unknown, modelId: unknown) => {
+  if (typeof runtime !== "string" || typeof modelId !== "string") throw new Error("Invalid local model selection");
+  return localAI.selectModel(runtime, modelId);
+});
 ipcMain.handle("ai:proposal", async (_event, prompt: string, value: unknown): Promise<ChangeProposal> => {
   const rig: RigState = rigStateSchema.parse(value);
   if (typeof prompt !== "string" || prompt.length < 2 || prompt.length > 2_000) throw new Error("Invalid prompt");
@@ -251,7 +272,15 @@ ipcMain.handle("ai:proposal", async (_event, prompt: string, value: unknown): Pr
     try {
       return await codex.propose(prompt, rig);
     } catch (error) {
-      console.warn("ChatGPT tone proposal failed; using curated fallback", error);
+      console.warn("ChatGPT tone proposal failed; trying the next tone source", error);
+    }
+  }
+  const localStatus = await localAI.getStatus();
+  if (localStatus.available && localStatus.selected) {
+    try {
+      return await localAI.propose(prompt, rig);
+    } catch (error) {
+      console.warn("Local model tone proposal failed; using curated fallback", error);
     }
   }
   try {

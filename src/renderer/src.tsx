@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { createRoot } from "react-dom/client";
 import { EFFECTS, DEFAULT_RIG, createEffect } from "../shared/effects";
 import { applyProposal } from "../shared/rig";
-import type { AIAccountStatus, AudioDeviceCatalog, ChangeProposal, EffectInstance, EffectType, EngineTelemetry, PresetRecord, RigState } from "../shared/contracts";
+import type { AIAccountStatus, AudioDeviceCatalog, ChangeProposal, EffectInstance, EffectType, EngineTelemetry, LocalAIStatus, PresetRecord, RigState } from "../shared/contracts";
 import "./styles.css";
 
 const EMPTY_TELEMETRY: EngineTelemetry = {
@@ -11,6 +11,7 @@ const EMPTY_TELEMETRY: EngineTelemetry = {
 const OFFLINE_AI: AIAccountStatus = {
   available: false, authenticated: false, provider: "offline"
 };
+const OFFLINE_LOCAL_AI: LocalAIStatus = { available: false, models: [] };
 
 function fallbackApi() {
   return {
@@ -24,6 +25,8 @@ function fallbackApi() {
     getAIStatus: async () => OFFLINE_AI,
     loginWithChatGPT: async () => OFFLINE_AI,
     logoutAI: async () => OFFLINE_AI,
+    getLocalAIStatus: async () => OFFLINE_LOCAL_AI,
+    selectLocalModel: async () => OFFLINE_LOCAL_AI,
     listPresets: async () => [],
     savePreset: async () => [],
     deletePreset: async () => [],
@@ -42,6 +45,7 @@ function fallbackApi() {
   openMicrophoneSettings: async () => undefined,
     exportDiagnostics: async () => false,
     subscribeAIStatus: () => () => {},
+    subscribeLocalAIStatus: () => () => {},
     subscribeTelemetry: () => () => {}
   };
 }
@@ -195,6 +199,8 @@ function App() {
   const [deviceBusy, setDeviceBusy] = useState(false);
   const [deviceError, setDeviceError] = useState<string | null>(null);
   const [aiStatus, setAIStatus] = useState<AIAccountStatus>(OFFLINE_AI);
+  const [localAI, setLocalAI] = useState<LocalAIStatus>(OFFLINE_LOCAL_AI);
+  const [localBusy, setLocalBusy] = useState(false);
   const [authBusy, setAuthBusy] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(true);
   const [prompt, setPrompt] = useState("");
@@ -221,11 +227,14 @@ function App() {
     api.listPresets().then(setPresets).catch(() => setPresets([]));
     api.listAudioDevices().then(setDevices).catch((error) => setDeviceError(error instanceof Error ? error.message : "Unable to list audio devices"));
     api.getAIStatus().then(setAIStatus).catch(() => setAIStatus(OFFLINE_AI));
+    api.getLocalAIStatus().then(setLocalAI).catch(() => setLocalAI(OFFLINE_LOCAL_AI));
     const stopTelemetry = api.subscribeTelemetry(setTelemetry);
     const stopAI = api.subscribeAIStatus(setAIStatus);
+    const stopLocalAI = api.subscribeLocalAIStatus(setLocalAI);
     return () => {
       stopTelemetry();
       stopAI();
+      stopLocalAI();
       if (calibrationTimer.current) clearTimeout(calibrationTimer.current);
     };
   }, []);
@@ -683,7 +692,7 @@ function App() {
             <div className="assistant-head">
               <div className="spark">✦</div>
               <div>
-                <span>THE TONE GUIDE · {aiStatus.authenticated ? "CHATGPT" : "OFFLINE"}</span>
+                <span>THE TONE GUIDE · {aiStatus.authenticated ? "CHATGPT" : localAI.available ? "LOCAL" : "OFFLINE"}</span>
                 <h2>Ask for a sound</h2>
               </div>
               <button onClick={() => setAssistantOpen(false)}>×</button>
@@ -716,6 +725,48 @@ function App() {
                   }}
                 >
                   {authBusy ? "…" : aiStatus.authenticated ? "Sign out" : "Connect"}
+                </button>
+              </div>
+              <div className={`account-card ${localAI.available ? "connected" : ""}`}>
+                <div className="account-icon">{localAI.available ? "✓" : "◎"}</div>
+                <div>
+                  <strong>{localAI.available ? "Local model" : "Connect a local model"}</strong>
+                  <small>
+                    {localAI.available
+                      ? `${localAI.selected?.runtimeLabel ?? "Local"} · private, on this Mac`
+                      : localAI.error ?? "Start Ollama or LM Studio, then refresh"}
+                  </small>
+                  {localAI.available && (
+                    <select
+                      className="model-select"
+                      aria-label="Local model"
+                      value={localAI.selected ? `${localAI.selected.runtime}::${localAI.selected.id}` : ""}
+                      disabled={localBusy}
+                      onChange={async (event) => {
+                        const [runtime, ...rest] = event.target.value.split("::");
+                        if (!runtime || !rest.length) return;
+                        setLocalBusy(true);
+                        try { setLocalAI(await api.selectLocalModel(runtime, rest.join("::"))); }
+                        finally { setLocalBusy(false); }
+                      }}
+                    >
+                      {localAI.models.map((model) => (
+                        <option key={`${model.runtime}::${model.id}`} value={`${model.runtime}::${model.id}`}>
+                          {model.id} · {model.runtimeLabel}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
+                <button
+                  disabled={localBusy}
+                  onClick={async () => {
+                    setLocalBusy(true);
+                    try { setLocalAI(await api.getLocalAIStatus(true)); }
+                    finally { setLocalBusy(false); }
+                  }}
+                >
+                  {localBusy ? "…" : "Refresh"}
                 </button>
               </div>
               <div className="guide-message">
@@ -753,7 +804,7 @@ function App() {
                 aria-label="Tone request"
               />
               <button disabled={!prompt.trim() || thinking} onClick={submitPrompt}>↑</button>
-              <small>Audio stays on this Mac · {aiStatus.authenticated ? "ChatGPT connected" : "offline recipes"}</small>
+              <small>Audio stays on this Mac · {aiStatus.authenticated ? "ChatGPT connected" : localAI.available ? `${localAI.selected?.id ?? "local model"}` : "offline recipes"}</small>
             </div>
           </aside>
         )}

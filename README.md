@@ -35,6 +35,12 @@ Without it, the desktop app deliberately falls back to its bundled curated tone 
 
 If the ChatGPT desktop app and Codex runtime are installed and signed in, Signal Bloom can use that managed session for the tone guide. This integration never reads or stores the account token and never sends audio, recordings, device names, or local paths to the model.
 
+### Local models (Ollama and LM Studio)
+
+The tone guide also speaks to local model servers, with zero configuration. If [Ollama](https://ollama.com) (port 11434) or [LM Studio](https://lmstudio.ai) (port 1234) is running, Signal Bloom detects it, lists the installed chat models in the assistant panel, and routes tone requests to the selected model over the OpenAI-compatible chat completions API on localhost. Prompts never leave the machine, no account or API key is involved, and the model's JSON proposal passes through the same schema validation, preview, undo, and A/B flow as every other tone source. Model selection persists across launches; embedding models are filtered out. Non-default ports can be set with `SIGNAL_BLOOM_OLLAMA_URL` and `SIGNAL_BLOOM_LMSTUDIO_URL`.
+
+The tone guide resolves sources in order: connected ChatGPT session, then a local model, then the local tone service, then the bundled curated catalog.
+
 ## Native engine
 
 Install a stable Rust toolchain, then:

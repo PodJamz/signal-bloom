@@ -118,6 +118,21 @@ export type AIAccountStatus = {
   error?: string;
 };
 
+export type LocalRuntimeId = "ollama" | "lmstudio";
+
+export type LocalModelInfo = {
+  id: string;
+  runtime: LocalRuntimeId;
+  runtimeLabel: string;
+};
+
+export type LocalAIStatus = {
+  available: boolean;
+  models: LocalModelInfo[];
+  selected?: LocalModelInfo;
+  error?: string;
+};
+
 export type PresetRecord = {
   id: string;
   name: string;
@@ -149,6 +164,8 @@ export type AppAPI = {
   getAIStatus(): Promise<AIAccountStatus>;
   loginWithChatGPT(): Promise<AIAccountStatus>;
   logoutAI(): Promise<AIAccountStatus>;
+  getLocalAIStatus(refresh?: boolean): Promise<LocalAIStatus>;
+  selectLocalModel(runtime: string, modelId: string): Promise<LocalAIStatus>;
   listPresets(): Promise<PresetRecord[]>;
   savePreset(rig: RigState): Promise<PresetRecord[]>;
   deletePreset(id: string): Promise<PresetRecord[]>;
@@ -167,5 +184,6 @@ export type AppAPI = {
   openMicrophoneSettings(): Promise<void>;
   exportDiagnostics(telemetry: EngineTelemetry): Promise<boolean>;
   subscribeAIStatus(listener: (value: AIAccountStatus) => void): () => void;
+  subscribeLocalAIStatus(listener: (value: LocalAIStatus) => void): () => void;
   subscribeTelemetry(listener: (value: EngineTelemetry) => void): () => void;
 };

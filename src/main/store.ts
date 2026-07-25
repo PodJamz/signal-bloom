@@ -67,6 +67,27 @@ export class RigStore {
     `).run("audio-selection", JSON.stringify({ inputId, outputId }), new Date().toISOString());
   }
 
+  loadLocalModelSelection(): { runtime?: string; id?: string } {
+    const row = this.db.prepare("SELECT value FROM settings WHERE key = ?").get("local-model") as { value: string } | undefined;
+    if (!row) return {};
+    try {
+      const value = JSON.parse(row.value) as { runtime?: unknown; id?: unknown };
+      return {
+        runtime: typeof value.runtime === "string" ? value.runtime : undefined,
+        id: typeof value.id === "string" ? value.id : undefined
+      };
+    } catch {
+      return {};
+    }
+  }
+
+  saveLocalModelSelection(runtime: string, id: string): void {
+    this.db.prepare(`
+      INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)
+      ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
+    `).run("local-model", JSON.stringify({ runtime, id }), new Date().toISOString());
+  }
+
   listPresets(): PresetRecord[] {
     const rows = this.db.prepare("SELECT id, name, tags, rig, updated_at FROM presets ORDER BY updated_at DESC").all() as Array<{
       id: string; name: string; tags: string; rig: string; updated_at: string;

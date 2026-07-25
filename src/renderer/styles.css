@@ -164,6 +164,8 @@ button { color: inherit; }
 .account-card small { max-width: 170px; margin-top: 3px; overflow: hidden; color: var(--muted); font-size: 7.5px; text-overflow: ellipsis; white-space: nowrap; }
 .account-card > button { padding: 6px 8px; color: #aebc91; border: 1px solid #4b563a; border-radius: 6px; background: transparent; font-size: 8px; }
 .account-card > button:disabled { opacity: .35; }
+.model-select { width: 100%; max-width: 170px; margin-top: 6px; padding: 4px 6px; color: #cdd3bd; background: #11120f; border: 1px solid #3c4231; border-radius: 5px; font: 500 8px var(--font-mono); }
+.model-select:disabled { opacity: .5; }
 .quota { display: block; width: 100%; height: 2px; margin-top: 6px; overflow: hidden; background: #11120f; border-radius: 2px; }
 .quota i { display: block; height: 100%; background: linear-gradient(90deg, #9ab76a, #d4d86b); }
 .guide-message { display: grid; grid-template-columns: 25px 1fr; gap: 6px; }
